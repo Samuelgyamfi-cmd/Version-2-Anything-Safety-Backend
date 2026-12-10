@@ -5,11 +5,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY
 SECRET_KEY = 'django-insecure-b7fv#eyyf#x$ndq2m=og20dfqn^dl9yer635a-+47mtdr0ivyw'
+FIELD_ENCRYPTION_KEY = SECRET_KEY
 DEBUG = True
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['localhost', '127.0.0.1']
 
 INSTALLED_APPS = [
-    # Django defaults...
+    # Django defaults
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -22,17 +23,21 @@ INSTALLED_APPS = [
     'corsheaders',
 
     # Local apps
+    'auth.apps.AuthConfig',
     'blog',
     'incidents',
     'policies',
     'notifications',
-    'dashboard',   # ✅ new app
+    'dashboard',
+    'assessments',
+    'compliance',
 ]
+
 # MIDDLEWARE (CORS must be first, SessionMiddleware before AuthenticationMiddleware)
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',  # ✅ required for admin
+    'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -42,6 +47,7 @@ MIDDLEWARE = [
 
 # CORS CONFIG (allow React frontend during development)
 CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_CREDENTIALS = True
 
 ROOT_URLCONF = 'core.urls'
 
@@ -62,13 +68,12 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'core.wsgi.application'
 
-# DATABASE (PostgreSQL)
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': 'anything_safety_db',
         'USER': 'postgres',
-        'PASSWORD': 'Gyamfisamuel2000$',
+        'PASSWORD': 'Sam_murphy@!25',
         'HOST': 'localhost',
         'PORT': '5432',
     }
@@ -88,32 +93,38 @@ TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
 
-# STATIC FILES
+# STATIC & MEDIA FILES
 STATIC_URL = 'static/'
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 # DEFAULT PRIMARY KEY
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# 🔥 DJANGO REST FRAMEWORK CONFIG
+# DJANGO REST FRAMEWORK CONFIG
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.AllowAny',
+        'rest_framework.permissions.IsAuthenticated',
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 10,
 }
 
-# 🔥 JWT CONFIGURATION
+# JWT CONFIGURATION
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-# 🔥 Custom Authentication Backend (username OR email)
+# Custom Authentication Backend (username OR email)
 AUTHENTICATION_BACKENDS = [
     'core.auth_backends.UsernameOrEmailBackend',
     'django.contrib.auth.backends.ModelBackend',
 ]
+
+# Console email backend for local password reset testing
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'

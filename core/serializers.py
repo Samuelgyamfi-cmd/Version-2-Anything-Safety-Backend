@@ -5,6 +5,7 @@ import re
 
 User = get_user_model()
 
+
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
         data = super().validate(attrs)
@@ -21,7 +22,9 @@ def validate_password_strength(password):
 
 
 class StaffUserSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True)
+    password = serializers.CharField(
+        write_only=True, required=False, allow_blank=True
+    )
 
     class Meta:
         model = User
@@ -39,7 +42,7 @@ class StaffUserSerializer(serializers.ModelSerializer):
         }
 
     def validate_email(self, value):
-        # ✅ Allow same email when updating current instance
+        # Allow same email when updating current instance
         if self.instance:
             if User.objects.exclude(pk=self.instance.pk).filter(email=value).exists():
                 raise serializers.ValidationError("Email already exists")
@@ -49,7 +52,10 @@ class StaffUserSerializer(serializers.ModelSerializer):
         return value
 
     def validate_password(self, value):
-        if not validate_password_strength(value):
+        # Password is required on create, optional on update
+        if not self.instance and not value:
+            raise serializers.ValidationError("Password is required.")
+        if value and not validate_password_strength(value):
             raise serializers.ValidationError(
                 "Password must be at least 8 characters, include a capital letter, number, and special character."
             )
@@ -57,8 +63,17 @@ class StaffUserSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         password = validated_data.pop("password")
-        if "username" not in validated_data:
-            validated_data["username"] = validated_data["email"].split("@")[0]
+        validated_data.setdefault("is_staff", True)
+
+        if "username" not in validated_data or not validated_data["username"]:
+            base_username = validated_data["email"].split("@")[0]
+            username = base_username
+            counter = 1
+            while User.objects.filter(username=username).exists():
+                username = f"{base_username}{counter}"
+                counter += 1
+            validated_data["username"] = username
+
         user = User.objects.create_user(**validated_data)
         user.set_password(password)
         user.save()
@@ -80,5 +95,7 @@ class StaffUserSerializer(serializers.ModelSerializer):
             "email": rep["email"],
             "first_name": rep.get("first_name", ""),
             "last_name": rep.get("last_name", ""),
+            "is_staff": instance.is_staff,
+            "is_superuser": instance.is_superuser,
             "role": "Admin" if instance.is_superuser else "Staff",
         }

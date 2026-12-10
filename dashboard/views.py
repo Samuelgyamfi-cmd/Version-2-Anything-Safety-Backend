@@ -10,6 +10,7 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
+
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_stats(request):
@@ -17,7 +18,7 @@ def dashboard_stats(request):
         "posts_count": Post.objects.count(),
         "policies_count": Policy.objects.count(),
         "incidents_count": Incident.objects.count(),
-        "notifications_count": Notification.objects.count(),
+        "notifications_count": Notification.objects.filter(user=request.user).count(),
         "staff_count": User.objects.filter(is_staff=True).count(),
     }
     return Response(data)
@@ -26,10 +27,16 @@ def dashboard_stats(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_activity(request):
-    incidents = Incident.objects.order_by("-created_at")[:5]
-    notifications = Notification.objects.order_by("-created_at")[:5]
-    posts = Post.objects.order_by("-published_date")[:5]
-    policies = Policy.objects.order_by("-created_at")[:5]
+    user = request.user
+    try:
+        limit = min(int(request.query_params.get("limit", 15)), 50)
+    except (TypeError, ValueError):
+        limit = 15
+
+    incidents = Incident.objects.order_by("-created_at")[:limit]
+    notifications = Notification.objects.filter(user=user).order_by("-created_at")[:limit]
+    posts = Post.objects.order_by("-published_date")[:limit]
+    policies = Policy.objects.order_by("-created_at")[:limit]
 
     activity = []
 
@@ -64,4 +71,4 @@ def dashboard_activity(request):
     # Sort by timestamp descending
     activity = sorted(activity, key=lambda x: x["timestamp"], reverse=True)
 
-    return Response(activity[:10])  # return top 10 items
+    return Response(activity[:limit])
